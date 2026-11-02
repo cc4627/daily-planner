@@ -163,12 +163,12 @@ header .sub { display: block; font-size: 14px; font-weight: 500; color: var(--mu
 .addrow { display: flex; gap: 8px; margin-top: 12px; }
 .addrow input { flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
 .addrow button { padding: 0 16px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
-:root { --body: #e4e4ec; --mus-off: #c4c4d2; --mus-on: #22c55e; --mus-on2: #15803d; }
-@media (prefers-color-scheme: dark) { :root { --body: #2b2a3d; --mus-off: #45445c; --mus-on: #22c55e; --mus-on2: #4ade80; } }
+:root { --body: #17161f; --mus-off: #a9a8b6; --mus-on: #f87171; --mus-on2: #dc2626; }
+@media (prefers-color-scheme: dark) { :root { --body: #050508; --mus-off: #6b6a80; --mus-on: #f87171; --mus-on2: #ef4444; } }
 .section-h { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 22px 4px 10px; }
 .muscles { display: block; width: 100%; max-width: 340px; margin: 4px auto 0; }
 .muscles .b { fill: var(--body); }
-.muscles .m { fill: var(--mus-off); stroke: var(--card); stroke-width: 1.4; stroke-linejoin: round; cursor: pointer; transition: fill .25s; }
+.muscles .m { fill: var(--mus-off); stroke: var(--body); stroke-width: 1.8; stroke-linejoin: round; cursor: pointer; transition: fill .25s; }
 .muscles .m.on { fill: var(--mus-on); }
 .muscles .m.on2 { fill: var(--mus-on2); }
 .muscles text { fill: var(--muted); font-size: 15px; font-weight: 600; text-anchor: middle; }
@@ -176,7 +176,7 @@ header .sub { display: block; font-size: 14px; font-weight: 500; color: var(--mu
 .mlegend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); }
 .mtags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 4px; }
 .mtags span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); }
-.mtags span.on { background: var(--ok-bg); color: var(--ok); }
+.mtags span.on { background: color-mix(in srgb, var(--mus-on) 18%, transparent); color: var(--mus-on2); }
 .goalrow { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
 .goalrow .track { flex: 1; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .goalrow .fill { height: 100%; border-radius: 5px; }
@@ -715,14 +715,14 @@ $('#stBg').onclick = () => { stDel = null; stClose(); };
 
 // ---- log: study, gym, runs, other cardio and rehab, with weekly targets ----
 const MUSCLES = [['chest', 'Chest'], ['back', 'Back'], ['shoulders', 'Shoulders'], ['biceps', 'Biceps'], ['triceps', 'Triceps'],
-  ['core', 'Core'], ['quads', 'Quads'], ['hamstrings', 'Hamstrings'], ['glutes', 'Glutes'], ['calves', 'Calves']];
+  ['forearms', 'Forearms'], ['core', 'Core'], ['quads', 'Quads'], ['hamstrings', 'Hamstrings'], ['glutes', 'Glutes'], ['calves', 'Calves']];
 const GYM_TYPES = {
   'FB': MUSCLES.map(m => m[0]),
   'Legs': ['quads', 'hamstrings', 'glutes', 'calves'],
   'Chest & back': ['chest', 'back'],
-  'Shoulders & arms': ['shoulders', 'biceps', 'triceps'],
+  'Shoulders & arms': ['shoulders', 'biceps', 'triceps', 'forearms'],
   'Push': ['chest', 'shoulders', 'triceps'],
-  'Pull': ['back', 'biceps'],
+  'Pull': ['back', 'biceps', 'forearms'],
 };
 const RUN_TYPES = ['Easy', '5k', 'Tempo', 'Long', 'Speed session', 'Plyo session'];
 const CARDIO_TYPES = ['Bike', 'Plyos', 'Speed', 'Puck around', 'Swim', 'Other'];
@@ -754,28 +754,46 @@ function weekLog(date) {
 }
 // Front and back figures. Each half is drawn once (left side, x < 100) and mirrored.
 const BODY_HALF = 'M100 70 C92 70 86 74 84 78 C76 82 66 84 58 88 C48 92 42 102 41 116 C39 134 40 150 38 168 C36 182 33 200 31 222 C30 236 31 248 33 256 C30 264 28 276 32 282 C36 286 42 284 44 276 C45 266 45 258 44 252 C47 236 51 214 53 196 C55 184 57 172 58 160 C60 150 62 142 64 134 C66 150 68 168 69 186 C70 202 69 218 66 236 C62 262 60 292 62 322 C63 334 64 344 63 352 C60 372 62 392 68 414 C66 422 62 430 66 434 C72 438 82 438 88 434 C90 428 88 420 86 414 C90 394 92 372 90 352 C90 342 92 332 93 322 C95 300 96 280 97 266 L100 262 Z';
+// [group, path] for the left half of each figure; several shapes can share a group
 const FRONT_MUSCLES = [
-  ['shoulders', 'M60 88 C50 90 42 100 41 114 C44 120 50 122 56 120 C60 112 64 104 66 96 C66 92 64 89 60 88 Z'],
-  ['chest', 'M98 94 C88 92 76 93 68 97 C64 104 62 114 64 124 C72 134 86 138 98 134 Z'],
-  ['biceps', 'M44 124 C40 136 40 152 42 166 C46 172 52 172 56 166 C59 152 60 138 58 124 C54 120 48 120 44 124 Z'],
-  ['core', 'M86 140 h11 v15 h-11 Z M86 158 h11 v15 h-11 Z M86 176 h11 v17 h-11 Z M87 196 h10 c0 14 -2 26 -6 34 c-3 -8 -4 -20 -4 -34 Z'],
-  ['core', 'M68 138 C72 150 76 176 77 204 C79 214 82 222 84 226 C84 206 83 172 82 140 C78 136 72 135 68 138 Z'],
-  ['quads', 'M72 246 C64 270 62 300 66 326 C72 336 80 338 86 330 C90 304 92 278 92 258 C86 250 78 246 72 246 Z'],
-  ['quads', 'M84 300 C92 306 96 318 93 334 C88 340 82 338 80 330 C80 318 81 308 84 300 Z'],
-  ['calves', 'M66 356 C61 374 63 394 69 410 L75 410 C76 392 76 372 74 356 Z'],
-  ['calves', 'M80 356 C88 372 90 390 86 406 L82 406 C80 390 79 372 80 356 Z'],
+  ['back', 'M86 76 C80 80 70 84 62 88 C66 90 70 91 74 91 C80 87 86 83 92 80 Z'],
+  ['shoulders', 'M60 88 C50 90 42 100 41 114 C44 122 50 124 55 120 C58 110 62 100 68 94 C66 90 63 88 60 88 Z'],
+  ['shoulders', 'M46 96 C42 104 41 112 42 119 C45 121 47 119 48 114 C48 108 48 102 46 96 Z'],
+  ['chest', 'M98 92 C90 90 80 91 70 95 C64 102 61 112 63 122 C70 132 84 136 98 133 Z'],
+  ['chest', 'M98 92 C88 90 78 92 70 96 C76 101 88 104 98 104 Z'],
+  ['core', 'M66 126 L72 129 L71 134 L65 131 Z M66 136 L73 139 L72 144 L66 141 Z M67 146 L74 149 L73 154 L67 151 Z'],
+  ['core', 'M68 142 C72 160 74 184 76 206 C78 216 82 224 86 228 C86 206 84 176 82 144 C78 138 72 138 68 142 Z'],
+  ['core', 'M86 138 h12 v15 h-12 Z M86 156 h12 v15 h-12 Z M86 174 h12 v16 h-12 Z M86 193 h12 v17 h-12 Z M87 213 h11 v22 c-5 1 -9 -3 -11 -9 Z'],
+  ['biceps', 'M45 122 C40 136 40 152 43 166 C47 172 53 172 56 166 C59 150 59 136 57 124 C53 118 48 118 45 122 Z'],
+  ['biceps', 'M58 132 C61 144 61 158 58 168 C56 160 56 146 58 132 Z'],
+  ['forearms', 'M41 182 C36 198 34 220 36 240 C40 244 44 242 45 236 C47 216 49 198 49 184 C47 178 43 178 41 182 Z'],
+  ['forearms', 'M50 184 C53 200 51 220 47 240 C45 232 47 212 47 196 C48 190 49 186 50 184 Z'],
+  ['quads', 'M72 246 C64 268 62 296 66 322 C70 330 74 330 76 324 C72 300 72 274 78 250 C76 246 74 245 72 246 Z'],
+  ['quads', 'M80 252 C74 276 74 302 78 324 C82 328 86 326 87 320 C88 296 88 272 86 254 C84 250 82 250 80 252 Z'],
+  ['quads', 'M88 298 C94 306 96 318 93 332 C88 338 82 336 81 330 C83 318 85 308 88 298 Z'],
+  ['quads', 'M92 262 C88 270 87 284 88 296 C92 290 95 280 96 268 Z'],
+  ['calves', 'M67 356 C63 372 63 392 68 408 L73 408 C74 390 74 372 73 356 Z'],
+  ['calves', 'M80 356 C88 370 90 388 86 404 L82 404 C80 388 79 372 80 356 Z'],
 ];
 const BACK_MUSCLES = [
-  ['back', 'M100 66 C96 72 90 76 84 79 C76 83 68 86 62 88 C74 92 88 104 100 128 Z'],
-  ['shoulders', 'M60 88 C50 90 42 100 41 114 C44 120 50 122 56 120 C60 112 64 104 66 96 C66 92 64 89 60 88 Z'],
-  ['back', 'M66 102 C63 124 66 150 74 182 C80 194 90 198 98 196 L98 136 C88 120 78 108 66 102 Z'],
-  ['back', 'M84 200 L98 200 L98 234 C92 234 86 230 82 226 Z'],
-  ['triceps', 'M44 122 C40 136 40 152 43 166 C47 172 53 171 56 166 C58 150 58 136 56 122 C52 118 47 118 44 122 Z'],
-  ['glutes', 'M70 238 C62 254 62 274 72 288 C82 296 94 294 99 284 L99 242 C90 234 78 232 70 238 Z'],
-  ['hamstrings', 'M68 296 C64 314 66 334 72 344 C76 346 80 344 82 340 C82 326 80 310 78 298 C75 295 71 294 68 296 Z'],
-  ['hamstrings', 'M82 298 C88 312 92 328 89 342 C86 346 83 346 82 342 C82 326 81 310 82 298 Z'],
-  ['calves', 'M66 356 C58 372 60 392 68 402 C74 404 78 398 78 388 C78 374 76 362 72 356 Z'],
-  ['calves', 'M78 356 C88 366 92 384 86 400 C82 404 79 400 79 392 C79 378 78 366 78 356 Z'],
+  ['back', 'M100 64 C96 70 90 75 84 78 C76 82 68 86 62 88 C70 94 82 104 90 116 C94 124 98 132 100 140 Z'],
+  ['shoulders', 'M60 88 C50 90 42 100 41 114 C44 122 50 124 55 120 C58 110 62 100 68 94 C66 90 63 88 60 88 Z'],
+  ['shoulders', 'M46 96 C42 104 41 112 42 119 C45 121 47 119 48 114 C48 108 48 102 46 96 Z'],
+  ['back', 'M68 100 C74 102 82 108 88 116 C84 122 76 124 70 120 C66 114 66 106 68 100 Z'],
+  ['back', 'M66 122 C64 140 66 160 72 180 C78 194 88 200 98 202 L98 150 C90 140 80 130 66 122 Z'],
+  ['back', 'M90 170 C92 188 94 208 94 232 L99 232 L99 162 C96 164 92 166 90 170 Z'],
+  ['triceps', 'M44 122 C40 136 40 152 43 166 C47 172 53 171 55 166 C56 150 55 136 53 122 C50 118 46 118 44 122 Z'],
+  ['triceps', 'M54 122 C58 134 59 150 57 166 C56 160 56 140 54 122 Z'],
+  ['forearms', 'M41 182 C36 198 34 220 36 240 C40 244 44 242 45 236 C47 216 49 198 49 184 C47 178 43 178 41 182 Z'],
+  ['forearms', 'M50 184 C53 200 51 220 47 240 C45 232 47 212 47 196 C48 190 49 186 50 184 Z'],
+  ['glutes', 'M68 228 C64 236 64 246 68 252 C76 246 84 240 90 236 C84 230 76 226 68 228 Z'],
+  ['glutes', 'M70 248 C62 264 64 280 74 290 C84 296 94 294 99 286 L99 244 C90 240 80 242 70 248 Z'],
+  ['hamstrings', 'M68 298 C64 316 66 332 72 344 C76 346 80 344 81 340 C81 324 79 310 77 298 C74 295 70 295 68 298 Z'],
+  ['hamstrings', 'M80 298 C86 312 89 328 88 342 C85 346 82 346 81 342 C81 326 80 312 80 298 Z'],
+  ['hamstrings', 'M90 296 C94 304 96 316 94 328 C91 318 89 306 90 296 Z'],
+  ['calves', 'M66 354 C58 370 60 388 68 400 C74 402 78 396 78 386 C78 372 76 360 72 354 Z'],
+  ['calves', 'M78 354 C88 364 92 382 86 398 C82 402 79 398 79 390 C79 376 78 364 78 354 Z'],
+  ['calves', 'M68 403 C71 409 74 412 78 412 C82 412 84 408 85 403 C80 407 74 407 68 403 Z'],
 ];
 const MUSCLE_NAME = Object.fromEntries(MUSCLES);
 function muscleSVG(hit) {
@@ -1525,7 +1543,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 
 // Updates: check for a new version whenever the app is opened or brought back, and reload
 // once when it has been installed so the new version shows straight away.
-const APP_VERSION = 21;
+const APP_VERSION = 22;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
