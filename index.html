@@ -87,6 +87,8 @@ header .sub { display: block; font-size: 14px; font-weight: 500; color: var(--mu
 .item .it { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .item .it small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
 .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.scale.s10 { grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.scale.s10 button { padding: 10px 0; font-size: 14px; }
 .scale button, .chips button { padding: 10px 0; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-weight: 600; font-size: 15px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips button { padding: 8px 12px; font-size: 14px; }
@@ -161,14 +163,17 @@ header .sub { display: block; font-size: 14px; font-weight: 500; color: var(--mu
 .addrow { display: flex; gap: 8px; margin-top: 12px; }
 .addrow input { flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
 .addrow button { padding: 0 16px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
-:root { --body: #dcdce6; --mus-off: #b9b9c8; --mus-on: #16a34a; }
-@media (prefers-color-scheme: dark) { :root { --body: #2f2e42; --mus-off: #4a4962; --mus-on: #22c55e; } }
+:root { --body: #e4e4ec; --mus-off: #c4c4d2; --mus-on: #22c55e; --mus-on2: #15803d; }
+@media (prefers-color-scheme: dark) { :root { --body: #2b2a3d; --mus-off: #45445c; --mus-on: #22c55e; --mus-on2: #4ade80; } }
 .section-h { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 22px 4px 10px; }
-.muscles { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.muscles { display: block; width: 100%; max-width: 340px; margin: 4px auto 0; }
 .muscles .b { fill: var(--body); }
-.muscles .m { fill: var(--mus-off); transition: fill .2s; }
+.muscles .m { fill: var(--mus-off); stroke: var(--card); stroke-width: 1.4; stroke-linejoin: round; cursor: pointer; transition: fill .25s; }
 .muscles .m.on { fill: var(--mus-on); }
-.muscles text { fill: var(--muted); font-size: 9px; font-weight: 600; text-anchor: middle; }
+.muscles .m.on2 { fill: var(--mus-on2); }
+.muscles text { fill: var(--muted); font-size: 15px; font-weight: 600; text-anchor: middle; }
+.mlegend { display: flex; justify-content: center; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.mlegend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); }
 .mtags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 4px; }
 .mtags span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); }
 .mtags span.on { background: var(--ok-bg); color: var(--ok); }
@@ -747,31 +752,40 @@ function weekLog(date) {
   const other = runs.length + cardio.length - (has5k ? 1 : 0);
   return { hit, has5k, other, rehab: L.filter(l => l.kind === 'rehab').length, study: L.filter(l => l.kind === 'study').reduce((x, l) => x + (l.mins || 0), 0), ws, we };
 }
+// Front and back figures. Each half is drawn once (left side, x < 100) and mirrored.
+const BODY_HALF = 'M100 70 C92 70 86 74 84 78 C76 82 66 84 58 88 C48 92 42 102 41 116 C39 134 40 150 38 168 C36 182 33 200 31 222 C30 236 31 248 33 256 C30 264 28 276 32 282 C36 286 42 284 44 276 C45 266 45 258 44 252 C47 236 51 214 53 196 C55 184 57 172 58 160 C60 150 62 142 64 134 C66 150 68 168 69 186 C70 202 69 218 66 236 C62 262 60 292 62 322 C63 334 64 344 63 352 C60 372 62 392 68 414 C66 422 62 430 66 434 C72 438 82 438 88 434 C90 428 88 420 86 414 C90 394 92 372 90 352 C90 342 92 332 93 322 C95 300 96 280 97 266 L100 262 Z';
+const FRONT_MUSCLES = [
+  ['shoulders', 'M60 88 C50 90 42 100 41 114 C44 120 50 122 56 120 C60 112 64 104 66 96 C66 92 64 89 60 88 Z'],
+  ['chest', 'M98 94 C88 92 76 93 68 97 C64 104 62 114 64 124 C72 134 86 138 98 134 Z'],
+  ['biceps', 'M44 124 C40 136 40 152 42 166 C46 172 52 172 56 166 C59 152 60 138 58 124 C54 120 48 120 44 124 Z'],
+  ['core', 'M86 140 h11 v15 h-11 Z M86 158 h11 v15 h-11 Z M86 176 h11 v17 h-11 Z M87 196 h10 c0 14 -2 26 -6 34 c-3 -8 -4 -20 -4 -34 Z'],
+  ['core', 'M68 138 C72 150 76 176 77 204 C79 214 82 222 84 226 C84 206 83 172 82 140 C78 136 72 135 68 138 Z'],
+  ['quads', 'M72 246 C64 270 62 300 66 326 C72 336 80 338 86 330 C90 304 92 278 92 258 C86 250 78 246 72 246 Z'],
+  ['quads', 'M84 300 C92 306 96 318 93 334 C88 340 82 338 80 330 C80 318 81 308 84 300 Z'],
+  ['calves', 'M66 356 C61 374 63 394 69 410 L75 410 C76 392 76 372 74 356 Z'],
+  ['calves', 'M80 356 C88 372 90 390 86 406 L82 406 C80 390 79 372 80 356 Z'],
+];
+const BACK_MUSCLES = [
+  ['back', 'M100 66 C96 72 90 76 84 79 C76 83 68 86 62 88 C74 92 88 104 100 128 Z'],
+  ['shoulders', 'M60 88 C50 90 42 100 41 114 C44 120 50 122 56 120 C60 112 64 104 66 96 C66 92 64 89 60 88 Z'],
+  ['back', 'M66 102 C63 124 66 150 74 182 C80 194 90 198 98 196 L98 136 C88 120 78 108 66 102 Z'],
+  ['back', 'M84 200 L98 200 L98 234 C92 234 86 230 82 226 Z'],
+  ['triceps', 'M44 122 C40 136 40 152 43 166 C47 172 53 171 56 166 C58 150 58 136 56 122 C52 118 47 118 44 122 Z'],
+  ['glutes', 'M70 238 C62 254 62 274 72 288 C82 296 94 294 99 284 L99 242 C90 234 78 232 70 238 Z'],
+  ['hamstrings', 'M68 296 C64 314 66 334 72 344 C76 346 80 344 82 340 C82 326 80 310 78 298 C75 295 71 294 68 296 Z'],
+  ['hamstrings', 'M82 298 C88 312 92 328 89 342 C86 346 83 346 82 342 C82 326 81 310 82 298 Z'],
+  ['calves', 'M66 356 C58 372 60 392 68 402 C74 404 78 398 78 388 C78 374 76 362 72 356 Z'],
+  ['calves', 'M78 356 C88 366 92 384 86 400 C82 404 79 400 79 392 C79 378 78 366 78 356 Z'],
+];
+const MUSCLE_NAME = Object.fromEntries(MUSCLES);
 function muscleSVG(hit) {
-  const m = (id, shape) => shape.replace('<', `<`).replace(/^<(\w+)/, `<$1 class="m ${hit[id] ? 'on' : ''}"`);
-  const pair = (id, tag, a) => m(id, `<${tag} ${a(0)}/>`) + m(id, `<${tag} ${a(1)}/>`);
-  const body = `<circle class="b" cx="60" cy="18" r="12"/><rect class="b" x="55" y="28" width="10" height="9"/>
-    <rect class="b" x="39" y="37" width="42" height="72" rx="12"/><rect class="b" x="42" y="100" width="36" height="22" rx="8"/>
-    <rect class="b" x="22" y="44" width="13" height="44" rx="6"/><rect class="b" x="85" y="44" width="13" height="44" rx="6"/>
-    <ellipse class="b" cx="25" cy="102" rx="6" ry="15"/><ellipse class="b" cx="95" cy="102" rx="6" ry="15"/>
-    <circle class="b" cx="23" cy="121" r="5"/><circle class="b" cx="97" cy="121" r="5"/>
-    <rect class="b" x="41" y="112" width="18" height="122" rx="8"/><rect class="b" x="61" y="112" width="18" height="122" rx="8"/>
-    <ellipse class="b" cx="50" cy="238" rx="8" ry="4"/><ellipse class="b" cx="70" cy="238" rx="8" ry="4"/>`;
-  const sh = pair('shoulders', 'ellipse', i => `cx="${[32, 88][i]}" cy="47" rx="10" ry="9"`);
-  const front = body + sh
-    + pair('chest', 'ellipse', i => `cx="${[50, 70][i]}" cy="56" rx="10" ry="8"`)
-    + m('core', `<rect x="51" y="67" width="18" height="38" rx="5"/>`)
-    + pair('biceps', 'ellipse', i => `cx="${[28.5, 91.5][i]}" cy="71" rx="6" ry="13"`)
-    + pair('quads', 'ellipse', i => `cx="${[50, 70][i]}" cy="146" rx="8.5" ry="26"`)
-    + pair('calves', 'ellipse', i => `cx="${[50, 70][i]}" cy="202" rx="6" ry="19"`);
-  const back = body + sh
-    + m('back', `<path d="M45 41 L75 41 L80 58 L72 98 L48 98 L40 58 Z"/>`)
-    + pair('triceps', 'ellipse', i => `cx="${[28.5, 91.5][i]}" cy="71" rx="6" ry="13"`)
-    + pair('glutes', 'ellipse', i => `cx="${[50.5, 69.5][i]}" cy="116" rx="9.5" ry="9"`)
-    + pair('hamstrings', 'ellipse', i => `cx="${[50, 70][i]}" cy="150" rx="8" ry="22"`)
-    + pair('calves', 'ellipse', i => `cx="${[50, 70][i]}" cy="200" rx="7" ry="19"`);
-  return `<svg class="muscles" viewBox="0 0 250 256" role="img" aria-label="Muscle groups hit this week">
-    <g>${front}<text x="60" y="254">Front</text></g><g transform="translate(130 0)">${back}<text x="60" y="254">Back</text></g></svg>`;
+  const cls = id => `m ${hit[id] > 1 ? 'on2' : hit[id] ? 'on' : ''}`;
+  const half = list => `<path class="b" d="${BODY_HALF}"/>` + list.map(([id, d]) => `<path class="${cls(id)}" data-mg="${id}" d="${d}"/>`).join('');
+  const figure = list => `<ellipse class="b" cx="100" cy="38" rx="21" ry="26"/><path class="b" d="M90 56 L90 76 L110 76 L110 56 Z"/>
+    <g>${half(list)}</g><g transform="translate(200 0) scale(-1 1)">${half(list)}</g>`;
+  return `<svg class="muscles" viewBox="0 0 420 470" role="img" aria-label="Muscle groups hit this week">
+    <g>${figure(FRONT_MUSCLES)}<text x="100" y="462">Front</text></g>
+    <g transform="translate(220 0)">${figure(BACK_MUSCLES)}<text x="100" y="462">Back</text></g></svg>`;
 }
 function renderLog() {
   const w = weekLog(sel), fmt = d => parseDate(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -780,7 +794,8 @@ function renderLog() {
     <div class="track"><div class="fill" style="width:${Math.min(100, pct)}%;background:${ok ? 'var(--ok)' : `var(${colorVar})`}"></div></div><span class="gv ${ok ? 'ok' : ''}">${val}</span></div>`;
   $('#lgWeek').innerHTML = `<h2>This week · ${fmt(w.ws)} – ${fmt(w.we)}</h2>
     ${muscleSVG(w.hit)}
-    <p class="hint" style="text-align:center;margin:6px 0 0"><b>${nHit} of ${MUSCLES.length}</b> muscle groups hit</p>
+    <div class="mlegend"><span style="--c:var(--mus-off)">Not yet</span><span style="--c:var(--mus-on)">Hit once</span><span style="--c:var(--mus-on2)">Twice or more</span></div>
+    <p class="hint" style="text-align:center;margin:8px 0 0"><b>${nHit} of ${MUSCLES.length}</b> muscle groups hit · tap a muscle for details</p>
     <div class="mtags">${MUSCLES.map(([k, n]) => `<span class="${w.hit[k] ? 'on' : ''}">${w.hit[k] ? '✓ ' : ''}${n}${w.hit[k] > 1 ? ' ×' + w.hit[k] : ''}</span>`).join('')}</div>
     ${row('🏃', '5k run', w.has5k ? 'Done ✓' : '0 / 1', w.has5k, w.has5k ? 100 : 0, '--work')}
     ${row('🚴', 'Other cardio', `${Math.min(w.other, 9)} / 1${w.other >= 1 ? ' ✓' : ''}`, w.other >= 1, w.other * 100, '--work')}
@@ -868,6 +883,8 @@ $('#lgSheet').addEventListener('input', e => {
 });
 $('#lgBg').onclick = closeLog;
 document.addEventListener('click', e => {
+  const mg = e.target.closest('#recapView [data-mg]');
+  if (mg) { const n = weekLog(sel).hit[mg.dataset.mg] || 0; return toast(`${MUSCLE_NAME[mg.dataset.mg]}: ${n ? `hit ${n}× this week` : 'not hit yet this week'}`); }
   const a = e.target.closest('#recapView [data-addlog]'); if (a) return openLog(a.dataset.addlog);
   const l = e.target.closest('#recapView [data-log]'); if (l) openLog(null, state.logs.find(x => x.id === l.dataset.log));
 });
@@ -884,11 +901,11 @@ const HIT = [['yes', 'Hit it'], ['close', 'Close'], ['no', 'Missed']];
 const RECAP_Q = {
   rel: [
     { k: 'who', q: 'Who did you spend quality time with?', type: 'multi', opts: [['family', 'Family'], ['friends', 'Friends'], ['gf', 'Girlfriend'], ['none', 'Nobody today']] },
-    { k: 'relQ', q: 'How present and good was that time?', type: 'scale', lo: 'Distracted', hi: 'Fully present', when: a => a.who && a.who.length && !a.who.includes('none') },
+    { k: 'relQ', max: 10, q: 'How present and good was that time?', type: 'scale', lo: 'Distracted', hi: 'Fully present', when: a => a.who && a.who.length && !a.who.includes('none') },
   ],
   lei: [
     { k: 'trained', q: 'Did you train or go to the gym?', type: 'chips', opts: YN },
-    { k: 'trainQ', q: 'How good was the session?', type: 'scale', lo: 'Poor', hi: 'Perfect', when: a => a.trained === 'yes' },
+    { k: 'trainQ', max: 10, q: 'How good was the session?', type: 'scale', lo: 'Poor', hi: 'Perfect', when: a => a.trained === 'yes' },
     { k: 'cals', q: 'Calorie target', type: 'chips', opts: HIT },
     { k: 'macros', q: 'Macros (protein etc.)', type: 'chips', opts: HIT },
   ],
@@ -899,7 +916,7 @@ const RECAP_Q = {
   edu: [
     { k: 'studied', q: 'Did you study?', type: 'chips', opts: YN },
     { k: 'studyTime', q: 'How long did you study?', type: 'studytime', when: a => a.studied === 'yes' },
-    { k: 'studyQ', q: 'How effective was it?', type: 'scale', lo: 'Got nothing done', hi: 'Nailed it', when: a => a.studied === 'yes' },
+    { k: 'studyQ', max: 10, q: 'How effective was it?', type: 'scale', lo: 'Got nothing done', hi: 'Nailed it', when: a => a.studied === 'yes' },
     { k: 'classes', q: 'College classes', type: 'chips', opts: [['all', 'Went to all'], ['some', 'Missed some'], ['missed', 'Missed them all']], when: (a, d) => blocksOn(d).some(b => b.cat === 'college') },
   ],
 };
@@ -908,7 +925,7 @@ function planFacts(date) {
   const bl = blocksOn(date), f = {};
   const doneOf = cat => bl.filter(b => b.cat === cat && isDone(b, date));
   const avgScore = list => { const r = list.map(b => reviewOf(b, date)).filter(Boolean); return r.length ? r.reduce((x, y) => x + y.score, 0) / r.length : null; };
-  const toScale = sc => Math.max(1, Math.min(5, Math.round(1 + sc / 10 * 4)));
+  const toScale = sc => Math.max(1, Math.min(10, Math.round(sc))); // session score out of 10
   const gym = doneOf('gym'), study = doneOf('study'), college = bl.filter(b => b.cat === 'college');
   if (gym.length) { f.trained = 'yes'; const sc = avgScore(gym); if (sc !== null) f.trainQ = toScale(sc); }
   if (study.length) { f.studied = 'yes'; const sc = avgScore(study); if (sc !== null) f.studyQ = toScale(sc); }
@@ -925,25 +942,29 @@ function planFacts(date) {
   f.gymCount += lg.filter(l => l.kind === 'gym').length;
   return f;
 }
+// recap ratings were 1-5 before; older recaps are doubled to the 1-10 scale
+function migrateRecap(r) {
+  if (!r || r.v === 2) return r;
+  ['relQ', 'trainQ', 'studyQ'].forEach(k => { if (typeof r[k] === 'number') r[k] = r[k] * 2; });
+  r.v = 2; return r;
+}
 function recapAnswers(date) {
-  const saved = (state.recaps || {})[date] || {}, f = planFacts(date), a = {};
+  const saved = migrateRecap((state.recaps || {})[date]) || {}, f = planFacts(date), a = {};
   ['trained', 'trainQ', 'studied', 'studyQ', 'classes'].forEach(k => { if (f[k] !== undefined) a[k] = f[k]; });
   if (f.studyMins) a.studyTime = f.studyMins;
   return { ...a, ...saved };
 }
 // time studied: what was entered in the recap, else ticked-off study, else the full plan
 const studyTimeOf = (a, f) => a.studyTime ?? (f.studyMins || f.studyPlanned || 0);
-// 1..5 rating to 0..1 on a steep curve: a 3 is only 30%, full marks need a 5
-const curve = q => [0, 0, 0.1, 0.3, 0.6, 1][q] || 0;
 // each area is scored 0..25; null until its questions are answered
 function recapScore(date) {
   const a = (state.recaps || {})[date] ? recapAnswers(date) : null;
   const out = { rel: null, lei: null, fin: null, edu: null, total: null };
   if (!a) return out;
   const hit = v => ({ yes: 1, close: 0.25, no: 0 }[v]);
-  if (a.who && a.who.length) out.rel = a.who.includes('none') ? 0 : a.relQ ? 25 * curve(a.relQ) : null;
+  if (a.who && a.who.length) out.rel = a.who.includes('none') ? 0 : a.relQ ? 25 * a.relQ / 10 : null;
   if (a.trained && a.cals && a.macros && (a.trained === 'no' || a.trainQ))
-    out.lei = (a.trained === 'yes' ? 10 * curve(a.trainQ) : 0) + 7.5 * hit(a.cals) + 7.5 * hit(a.macros);
+    out.lei = (a.trained === 'yes' ? 10 * a.trainQ / 10 : 0) + 7.5 * hit(a.cals) + 7.5 * hit(a.macros);
   if (a.spend) out.fin = { none: 25, little: 7.5, lot: 0 }[a.spend];
   // over the weekly spending budget (counting up to this day) means no Finances points
   if (out.fin !== null && state.goals.spend && weekSpent(date) > state.goals.spend) out.fin = 0;
@@ -951,7 +972,7 @@ function recapScore(date) {
   if (a.studied && (a.studied === 'no' || a.studyQ) && (!needClasses || a.classes)) {
     // study quality, scaled down when planned study time wasn't all done
     const f = planFacts(date), share = f.studyPlanned ? Math.min(1, studyTimeOf(a, f) / f.studyPlanned) : 1;
-    const st = a.studied === 'yes' ? curve(a.studyQ) * share : 0;
+    const st = a.studied === 'yes' ? a.studyQ / 10 * share : 0;
     out.edu = needClasses ? 25 * (0.7 * st + 0.3 * { all: 1, some: 0.25, missed: 0 }[a.classes]) : 25 * st;
   }
   const parts = ['rel', 'lei', 'fin', 'edu'].map(k => out[k]);
@@ -987,7 +1008,7 @@ function renderRecap() {
       let ctl;
       if (q.type === 'amount') { const wk = weekSpent(sel); ctl = `<input class="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-amount="${q.k}" value="${a[q.k] ?? ''}">
         <p class="hint">This week so far: <b>${fmtMoney(wk)}</b> of your ${fmtMoney(state.goals.spend || 0)} budget${wk > (state.goals.spend || 0) ? ' — over budget, so Finances scores 0 until next week' : ''}.</p>`; }
-      else if (q.type === 'scale') ctl = `<div class="scale">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rk="${q.k}" data-v="${n}" class="${a[q.k] === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+      else if (q.type === 'scale') ctl = `<div class="scale ${q.max === 10 ? 's10' : ''}">${Array.from({ length: q.max || 5 }, (_, i) => i + 1).map(n => `<button type="button" data-rk="${q.k}" data-v="${n}" class="${a[q.k] === n ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="scale-ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
       else if (q.type === 'studytime') { const t = studyTimeOf(a, f), pl = f.studyPlanned;
         ctl = `<div class="slider"><input type="range" data-range="studyTime" min="0" max="${Math.max(pl + 120, 360)}" step="5" value="${t}"><output id="rco-studyTime">${fmtDur(t)}</output></div>
@@ -1005,7 +1026,7 @@ function renderRecap() {
 }
 function setRecap(k, v) {
   const recaps = state.recaps || (state.recaps = {});
-  recaps[sel] = { ...(recaps[sel] || {}), [k]: v };
+  recaps[sel] = { ...(migrateRecap(recaps[sel]) || { v: 2 }), [k]: v };
   save();
 }
 $('#rcPillars').onclick = e => {
@@ -1504,7 +1525,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 
 // Updates: check for a new version whenever the app is opened or brought back, and reload
 // once when it has been installed so the new version shows straight away.
-const APP_VERSION = 19;
+const APP_VERSION = 21;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
