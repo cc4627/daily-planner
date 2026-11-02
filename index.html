@@ -161,6 +161,33 @@ header .sub { display: block; font-size: 14px; font-weight: 500; color: var(--mu
 .addrow { display: flex; gap: 8px; margin-top: 12px; }
 .addrow input { flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
 .addrow button { padding: 0 16px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
+:root { --body: #dcdce6; --mus-off: #b9b9c8; --mus-on: #16a34a; }
+@media (prefers-color-scheme: dark) { :root { --body: #2f2e42; --mus-off: #4a4962; --mus-on: #22c55e; } }
+.section-h { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 22px 4px 10px; }
+.muscles { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.muscles .b { fill: var(--body); }
+.muscles .m { fill: var(--mus-off); transition: fill .2s; }
+.muscles .m.on { fill: var(--mus-on); }
+.muscles text { fill: var(--muted); font-size: 9px; font-weight: 600; text-anchor: middle; }
+.mtags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 4px; }
+.mtags span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+.mtags span.on { background: var(--ok-bg); color: var(--ok); }
+.goalrow { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.goalrow .track { flex: 1; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.goalrow .fill { height: 100%; border-radius: 5px; }
+.goalrow .gi { width: 26px; text-align: center; font-size: 18px; }
+.goalrow .gl { width: 104px; font-weight: 600; font-size: 14px; }
+.goalrow .gv { min-width: 70px; text-align: right; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goalrow .gv.ok { color: var(--ok); }
+.addgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+.addgrid button { padding: 10px 0 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+.addgrid button span { display: block; font-size: 20px; margin-bottom: 2px; }
+.logitem { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg); margin-bottom: 6px; width: 100%; text-align: left; }
+.logitem .li { font-size: 20px; }
+.logitem .lt { flex: 1; min-width: 0; font-weight: 600; }
+.logitem .lt small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.numrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.numrow input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
 .gap { font-size: 13px; color: var(--muted); text-align: center; padding: 2px 0; }
 
 .empty { text-align: center; color: var(--muted); padding: 48px 24px; }
@@ -232,12 +259,15 @@ nav.tabs button.on { color: var(--accent); }
 
 <section id="recapView" class="hidden">
   <header>
-    <h1>Daily recap<span class="sub" id="rcDate"></span></h1>
+    <h1>Log<span class="sub" id="rcDate"></span></h1>
     <button class="icon-btn" id="rcPrev" aria-label="Previous day">‹</button>
     <button class="pill" id="rcToday">Today</button>
     <button class="icon-btn" id="rcNext" aria-label="Next day">›</button>
   </header>
   <div class="panel">
+    <div class="card" id="lgWeek"></div>
+    <div class="card" id="lgToday"></div>
+    <h2 class="section-h">Daily recap (RLFE)</h2>
     <div class="card"><div class="recap-score"><b id="rcTotal">–</b><span id="rcTotalHint">RLFE score</span></div><div id="rcBars"></div></div>
     <div id="rcPillars"></div>
     <div class="card"><h2>Reflection</h2>
@@ -283,7 +313,7 @@ nav.tabs button.on { color: var(--accent); }
 
 <nav class="tabs">
   <button class="on" data-tab="day"><span>📅</span>Day</button>
-  <button data-tab="recap"><span>📝</span>Recap</button>
+  <button data-tab="recap"><span>✍️</span>Log</button>
   <button data-tab="study"><span>📘</span>Study</button>
   <button data-tab="week"><span>📊</span>Week</button>
 </nav>
@@ -352,6 +382,10 @@ nav.tabs button.on { color: var(--accent); }
   <div class="sheet-bg" id="stBg"></div>
   <div class="sheet" id="stSheet"></div>
 </div>
+<div id="lgWrap">
+  <div class="sheet-bg" id="lgBg"></div>
+  <div class="sheet" id="lgSheet"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -368,7 +402,7 @@ const $ = s => document.querySelector(s);
 const color = c => `var(--${c})`;
 
 // ---- state ----
-const DEFAULT_GOALS = { college: 15, study: 10, work: 16, gymSessions: 4, spend: 200 };
+const DEFAULT_GOALS = { college: 15, study: 12, work: 16, gymSessions: 4, spend: 200 };
 let state = load();
 let sel = isoDate(new Date());
 let editing = null;   // block id being edited, or null for new
@@ -674,6 +708,170 @@ $('#stSheet').addEventListener('input', e => {
 });
 $('#stBg').onclick = () => { stDel = null; stClose(); };
 
+// ---- log: study, gym, runs, other cardio and rehab, with weekly targets ----
+const MUSCLES = [['chest', 'Chest'], ['back', 'Back'], ['shoulders', 'Shoulders'], ['biceps', 'Biceps'], ['triceps', 'Triceps'],
+  ['core', 'Core'], ['quads', 'Quads'], ['hamstrings', 'Hamstrings'], ['glutes', 'Glutes'], ['calves', 'Calves']];
+const GYM_TYPES = {
+  'FB': MUSCLES.map(m => m[0]),
+  'Legs': ['quads', 'hamstrings', 'glutes', 'calves'],
+  'Chest & back': ['chest', 'back'],
+  'Shoulders & arms': ['shoulders', 'biceps', 'triceps'],
+  'Push': ['chest', 'shoulders', 'triceps'],
+  'Pull': ['back', 'biceps'],
+};
+const RUN_TYPES = ['Easy', '5k', 'Tempo', 'Long', 'Speed session', 'Plyo session'];
+const CARDIO_TYPES = ['Bike', 'Plyos', 'Speed', 'Puck around', 'Swim', 'Other'];
+const REHAB_TYPES = ['OP', 'PCL', 'Shin splints'];
+const LOG_KINDS = {
+  study: { icon: '📚', name: 'Study' }, gym: { icon: '🏋️', name: 'Gym' }, run: { icon: '🏃', name: 'Run' },
+  cardio: { icon: '🚴', name: 'Cardio' }, rehab: { icon: '🩹', name: 'Rehab' },
+};
+const paceOf = (km, mins) => { const t = Math.round(mins * 60 / km); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const logsOn = date => (state.logs || []).filter(l => l.date === date);
+function logLine(l) {
+  const t = l.mins ? fmtDur(l.mins).replace(/^0h /, '') : '';
+  if (l.kind === 'study') return [`Study · ${fmtDur(l.mins || 0)}`, [stSubj(l.subject) && stSubj(l.subject).name, l.note].filter(Boolean).join(' · ')];
+  if (l.kind === 'gym') return [`Gym · ${l.type || 'Session'}`, [(l.muscles || []).map(m => (MUSCLES.find(x => x[0] === m) || [, m])[1]).join(', '), l.note].filter(Boolean).join(' · ')];
+  if (l.kind === 'run') {
+    const pace = l.km && l.mins ? `${paceOf(l.km, l.mins)} /km` : '';
+    return [`Run · ${l.type || 'Run'}`, [l.km ? `${l.km} km` : '', t, pace, l.note].filter(Boolean).join(' · ')];
+  }
+  if (l.kind === 'cardio') return [`Cardio · ${l.type || 'Session'}`, [t, l.note].filter(Boolean).join(' · ')];
+  return [`Rehab · ${(l.areas || []).join(', ') || 'Session'}`, [t, l.note].filter(Boolean).join(' · ')];
+}
+function weekLog(date) {
+  const ws = weekStart(date), we = addDays(ws, 6), L = (state.logs || []).filter(l => l.date >= ws && l.date <= we);
+  const hit = {}; L.filter(l => l.kind === 'gym').forEach(l => (l.muscles || []).forEach(m => hit[m] = (hit[m] || 0) + 1));
+  const runs = L.filter(l => l.kind === 'run'), cardio = L.filter(l => l.kind === 'cardio');
+  const has5k = runs.some(r => (r.km || 0) >= 5 || (r.type === '5k' && !r.km));
+  const other = runs.length + cardio.length - (has5k ? 1 : 0);
+  return { hit, has5k, other, rehab: L.filter(l => l.kind === 'rehab').length, study: L.filter(l => l.kind === 'study').reduce((x, l) => x + (l.mins || 0), 0), ws, we };
+}
+function muscleSVG(hit) {
+  const m = (id, shape) => shape.replace('<', `<`).replace(/^<(\w+)/, `<$1 class="m ${hit[id] ? 'on' : ''}"`);
+  const pair = (id, tag, a) => m(id, `<${tag} ${a(0)}/>`) + m(id, `<${tag} ${a(1)}/>`);
+  const body = `<circle class="b" cx="60" cy="18" r="12"/><rect class="b" x="55" y="28" width="10" height="9"/>
+    <rect class="b" x="39" y="37" width="42" height="72" rx="12"/><rect class="b" x="42" y="100" width="36" height="22" rx="8"/>
+    <rect class="b" x="22" y="44" width="13" height="44" rx="6"/><rect class="b" x="85" y="44" width="13" height="44" rx="6"/>
+    <ellipse class="b" cx="25" cy="102" rx="6" ry="15"/><ellipse class="b" cx="95" cy="102" rx="6" ry="15"/>
+    <circle class="b" cx="23" cy="121" r="5"/><circle class="b" cx="97" cy="121" r="5"/>
+    <rect class="b" x="41" y="112" width="18" height="122" rx="8"/><rect class="b" x="61" y="112" width="18" height="122" rx="8"/>
+    <ellipse class="b" cx="50" cy="238" rx="8" ry="4"/><ellipse class="b" cx="70" cy="238" rx="8" ry="4"/>`;
+  const sh = pair('shoulders', 'ellipse', i => `cx="${[32, 88][i]}" cy="47" rx="10" ry="9"`);
+  const front = body + sh
+    + pair('chest', 'ellipse', i => `cx="${[50, 70][i]}" cy="56" rx="10" ry="8"`)
+    + m('core', `<rect x="51" y="67" width="18" height="38" rx="5"/>`)
+    + pair('biceps', 'ellipse', i => `cx="${[28.5, 91.5][i]}" cy="71" rx="6" ry="13"`)
+    + pair('quads', 'ellipse', i => `cx="${[50, 70][i]}" cy="146" rx="8.5" ry="26"`)
+    + pair('calves', 'ellipse', i => `cx="${[50, 70][i]}" cy="202" rx="6" ry="19"`);
+  const back = body + sh
+    + m('back', `<path d="M45 41 L75 41 L80 58 L72 98 L48 98 L40 58 Z"/>`)
+    + pair('triceps', 'ellipse', i => `cx="${[28.5, 91.5][i]}" cy="71" rx="6" ry="13"`)
+    + pair('glutes', 'ellipse', i => `cx="${[50.5, 69.5][i]}" cy="116" rx="9.5" ry="9"`)
+    + pair('hamstrings', 'ellipse', i => `cx="${[50, 70][i]}" cy="150" rx="8" ry="22"`)
+    + pair('calves', 'ellipse', i => `cx="${[50, 70][i]}" cy="200" rx="7" ry="19"`);
+  return `<svg class="muscles" viewBox="0 0 250 256" role="img" aria-label="Muscle groups hit this week">
+    <g>${front}<text x="60" y="254">Front</text></g><g transform="translate(130 0)">${back}<text x="60" y="254">Back</text></g></svg>`;
+}
+function renderLog() {
+  const w = weekLog(sel), fmt = d => parseDate(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const nHit = MUSCLES.filter(([k]) => w.hit[k]).length, studyGoal = (state.goals.study || 12) * 60;
+  const row = (icon, label, val, ok, pct, colorVar) => `<div class="goalrow"><span class="gi">${icon}</span><span class="gl">${label}</span>
+    <div class="track"><div class="fill" style="width:${Math.min(100, pct)}%;background:${ok ? 'var(--ok)' : `var(${colorVar})`}"></div></div><span class="gv ${ok ? 'ok' : ''}">${val}</span></div>`;
+  $('#lgWeek').innerHTML = `<h2>This week · ${fmt(w.ws)} – ${fmt(w.we)}</h2>
+    ${muscleSVG(w.hit)}
+    <p class="hint" style="text-align:center;margin:6px 0 0"><b>${nHit} of ${MUSCLES.length}</b> muscle groups hit</p>
+    <div class="mtags">${MUSCLES.map(([k, n]) => `<span class="${w.hit[k] ? 'on' : ''}">${w.hit[k] ? '✓ ' : ''}${n}${w.hit[k] > 1 ? ' ×' + w.hit[k] : ''}</span>`).join('')}</div>
+    ${row('🏃', '5k run', w.has5k ? 'Done ✓' : '0 / 1', w.has5k, w.has5k ? 100 : 0, '--work')}
+    ${row('🚴', 'Other cardio', `${Math.min(w.other, 9)} / 1${w.other >= 1 ? ' ✓' : ''}`, w.other >= 1, w.other * 100, '--work')}
+    ${row('🩹', 'Rehab', `${w.rehab} / 3${w.rehab >= 3 ? ' ✓' : ''}`, w.rehab >= 3, w.rehab / 3 * 100, '--rel')}
+    ${row('📚', 'Study', `${fmtHours(w.study)} / ${fmtHours(studyGoal)}`, w.study >= studyGoal, w.study / studyGoal * 100, '--study')}`;
+  const L = logsOn(sel);
+  $('#lgToday').innerHTML = `<h2>${sel === isoDate(new Date()) ? 'Today' : parseDate(sel).toLocaleDateString(undefined, { weekday: 'long' })}</h2>
+    <div class="addgrid">${Object.entries(LOG_KINDS).map(([k, v]) => `<button data-addlog="${k}"><span>${v.icon}</span>${v.name}</button>`).join('')}</div>
+    ${L.length ? L.map(l => { const [t, d] = logLine(l); return `<button class="logitem" data-log="${l.id}"><span class="li">${LOG_KINDS[l.kind].icon}</span><span class="lt">${esc(t)}${d ? `<small>${esc(d)}</small>` : ''}</span><span style="color:var(--muted)">›</span></button>`; }).join('')
+      : '<p class="hint">Nothing logged yet. Tap a button above to log a session.</p>'}`;
+}
+// ---- log sheet ----
+let lg = null; // { id, kind, v }
+function openLog(kind, entry) {
+  const defaults = { study: { mins: 60 }, gym: { type: '', muscles: [] }, run: { type: '' }, cardio: { type: '' }, rehab: { areas: [] } };
+  lg = entry ? { id: entry.id, kind: entry.kind, v: JSON.parse(JSON.stringify(entry)) } : { id: null, kind, v: { ...defaults[kind] } };
+  renderLogSheet();
+  $('#lgWrap').classList.add('open');
+}
+function syncLogInputs() {
+  document.querySelectorAll('#lgSheet [data-f]').forEach(el => {
+    const k = el.dataset.f;
+    lg.v[k] = el.type === 'number' || el.type === 'range' ? (el.value === '' ? undefined : +el.value) : el.value;
+  });
+}
+function renderLogSheet() {
+  const v = lg.v, K = LOG_KINDS[lg.kind];
+  const chips = (k, opts, multi) => `<div class="chips">${opts.map(([val, lab]) => `<button type="button" data-lc="${k}" data-val="${esc(val)}" data-multi="${multi ? 1 : ''}" class="${multi ? ((v[k] || []).includes(val) ? 'on' : '') : (v[k] === val ? 'on' : '')}">${esc(lab)}</button>`).join('')}</div>`;
+  const num = (k, label, ph, step) => `<div><label>${label}</label><input type="number" inputmode="decimal" min="0" step="${step || 'any'}" data-f="${k}" placeholder="${ph}" value="${v[k] ?? ''}"></div>`;
+  let f = '';
+  if (lg.kind === 'study') f = `<div class="field"><label>How long?</label><div class="slider"><input type="range" data-f="mins" min="5" max="600" step="5" value="${v.mins || 60}"><output id="lgMinsOut">${fmtDur(v.mins || 60)}</output></div></div>
+      <div class="field"><label>Subject (optional)</label>${chips('subject', studyState().subjects.map(s => [s.id, s.name]))}</div>`;
+  if (lg.kind === 'gym') f = `<div class="field"><label>Session</label>${chips('type', Object.keys(GYM_TYPES).map(t => [t, t]))}</div>
+      <div class="field"><label>Muscle groups hit</label>${chips('muscles', MUSCLES, true)}<p class="hint" style="margin-top:6px">Picking a session fills these in. Tap to adjust.</p></div>`;
+  if (lg.kind === 'run') {
+    const pace = v.km && v.mins ? `Pace: ${paceOf(v.km, v.mins)} per km` : '';
+    f = `<div class="field"><label>Type</label>${chips('type', RUN_TYPES.map(t => [t, t]))}</div>
+      <div class="field numrow">${num('km', 'Distance (km)', 'e.g. 5')}${num('mins', 'Time (minutes)', 'e.g. 25')}</div>
+      <p class="hint" id="lgPace">${pace}</p>`;
+  }
+  if (lg.kind === 'cardio') f = `<div class="field"><label>Type</label>${chips('type', CARDIO_TYPES.map(t => [t, t]))}</div>
+      <div class="field numrow">${num('mins', 'How long (minutes)', 'e.g. 45', 1)}<div></div></div>`;
+  if (lg.kind === 'rehab') f = `<div class="field"><label>What for?</label>${chips('areas', REHAB_TYPES.map(t => [t, t]), true)}</div>
+      <div class="field numrow">${num('mins', 'How long (minutes)', 'e.g. 20', 1)}<div></div></div>`;
+  $('#lgSheet').innerHTML = `<div class="grabber"></div><h3>${K.icon} ${lg.id ? 'Edit' : 'Log'} ${K.name.toLowerCase()}</h3>${f}
+    <div class="field"><label>Notes (optional)</label><input type="text" data-f="note" value="${esc(v.note || '')}" placeholder="Anything worth remembering"></div>
+    <button class="btn primary" id="lgSave">Save</button>
+    ${lg.id ? '<button class="btn danger" id="lgDel">Delete</button>' : ''}<button class="btn" id="lgCancel">Cancel</button>`;
+}
+function closeLog() { $('#lgWrap').classList.remove('open'); lg = null; document.activeElement.blur(); }
+$('#lgSheet').onclick = e => {
+  const t = e.target; let b;
+  if ((b = t.closest('[data-lc]'))) {
+    syncLogInputs();
+    const k = b.dataset.lc, val = b.dataset.val;
+    if (b.dataset.multi) { const cur = lg.v[k] || []; lg.v[k] = cur.includes(val) ? cur.filter(x => x !== val) : [...cur, val]; }
+    else {
+      lg.v[k] = lg.v[k] === val ? undefined : val;
+      if (lg.kind === 'gym' && k === 'type') lg.v.muscles = lg.v.type ? [...GYM_TYPES[val]] : [];
+      if (lg.kind === 'run' && k === 'type' && val === '5k' && !lg.v.km) lg.v.km = 5;
+    }
+    return renderLogSheet();
+  }
+  if (t.closest('#lgCancel')) return closeLog();
+  if (t.closest('#lgDel')) { state.logs = state.logs.filter(l => l.id !== lg.id); save(); closeLog(); render(); return toast('Deleted'); }
+  if (t.closest('#lgSave')) {
+    syncLogInputs();
+    const v = lg.v;
+    if (lg.kind === 'gym' && !(v.muscles || []).length) return toast('Pick a session or muscle groups');
+    if (lg.kind === 'run' && !v.km && !v.mins) return toast('Add the distance or time');
+    if (lg.kind === 'rehab' && !(v.areas || []).length) return toast('Pick what the rehab was for');
+    if (lg.kind === 'cardio' && !v.type) return toast('Pick the type');
+    const entry = { ...v, id: lg.id || uid(), kind: lg.kind, date: lg.id ? v.date : sel, note: (v.note || '').trim() };
+    state.logs = (state.logs || []).filter(l => l.id !== entry.id).concat(entry);
+    save(); closeLog(); render(); toast('Logged');
+  }
+};
+$('#lgSheet').addEventListener('input', e => {
+  if (!lg) return;
+  if (e.target.dataset.f === 'mins' && e.target.type === 'range') $('#lgMinsOut').textContent = fmtDur(+e.target.value);
+  if (lg.kind === 'run' && ['km', 'mins'].includes(e.target.dataset.f)) {
+    syncLogInputs(); const v = lg.v;
+    $('#lgPace').textContent = v.km && v.mins ? `Pace: ${paceOf(v.km, v.mins)} per km` : '';
+  }
+});
+$('#lgBg').onclick = closeLog;
+document.addEventListener('click', e => {
+  const a = e.target.closest('#recapView [data-addlog]'); if (a) return openLog(a.dataset.addlog);
+  const l = e.target.closest('#recapView [data-log]'); if (l) openLog(null, state.logs.find(x => x.id === l.dataset.log));
+});
+
 // ---- daily recap: RLFE, each area worth 25% ----
 const PILLARS = {
   rel: { name: 'Relationships', sub: 'Family, friends, girlfriend' },
@@ -720,6 +918,11 @@ function planFacts(date) {
   f.studyPlanned = bl.filter(b => b.cat === 'study').reduce((x, b) => x + planMins(b), 0);
   f.missed = bl.filter(b => b.missedWhy && b.missedWhy[date]);
   f.gymCount = gym.length;
+  // logged sessions count too
+  const lg = logsOn(date), lgStudy = lg.filter(l => l.kind === 'study').reduce((x, l) => x + (l.mins || 0), 0);
+  if (lgStudy) { f.studied = 'yes'; f.studyMins = Math.max(f.studyMins, lgStudy); }
+  if (lg.some(l => ['gym', 'run', 'cardio'].includes(l.kind))) f.trained = 'yes';
+  f.gymCount += lg.filter(l => l.kind === 'gym').length;
   return f;
 }
 function recapAnswers(date) {
@@ -763,6 +966,7 @@ function weekSpent(date) {
 }
 const fmtMoney = n => (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
 function renderRecap() {
+  renderLog();
   const d = parseDate(sel), today = isoDate(new Date());
   $('#rcDate').textContent = (sel === today ? 'Today · ' : '') + d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const a = recapAnswers(sel), f = planFacts(sel), sc = recapScore(sel);
@@ -962,7 +1166,8 @@ function renderDay() {
     .map(c => `<div class="chip"><i style="background:${color(c)}"></i>${CATS[c].name} ${fmtHours(totals[c])}</div>`).join('');
 
   const rc = recapScore(sel);
-  $('#dayRecap').innerHTML = `<span>📝</span>${rc.total !== null ? 'Daily recap' : sel > isoDate(new Date()) ? 'Daily recap (fill in at the end of the day)' : 'Do your daily recap'}<b>${rc.total !== null ? rc.total + '%' : '›'}</b>`;
+  const nLogs = logsOn(sel).length;
+  $('#dayRecap').innerHTML = `<span>✍️</span>${nLogs ? `${nLogs} logged today${rc.total !== null ? ' · recap done' : ''}` : 'Log study, gym, runs and rehab'}<b>${rc.total !== null ? rc.total + '%' : '›'}</b>`;
   if (!blocks.length) {
     $('#list').innerHTML = `<div class="empty"><b>Nothing planned</b>Tap + to add a class, study session, workout or shift.</div>`;
     return;
@@ -1299,7 +1504,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 
 // Updates: check for a new version whenever the app is opened or brought back, and reload
 // once when it has been installed so the new version shows straight away.
-const APP_VERSION = 18;
+const APP_VERSION = 19;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
